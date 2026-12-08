@@ -93,9 +93,37 @@ Préparation à la certification **Microsoft Certified: Power BI Data Analyst As
 *Formation en cours — certification non encore obtenue.*
 **Statut :** formation Power BI et préparation PL-300 en cours.
 
+
+## 🤖 Parcours Intelligence Artificielle (IA)
+
+### 🏅 Introduction to Generative AI — Google Cloud
+
+- **Plateforme :** Google Skills
+- **Date d'obtention :** 8 décembre 2026
+- **Statut :** Formation terminée ✅
+- **Évaluations :** 4 quiz officiels réussis à 100 %
+- **Badge numérique :** obtenu
+
+**Compétences étudiées :**
+
+- Intelligence artificielle générative
+- Machine Learning et Deep Learning
+- Modèles génératifs et discriminatifs
+- Foundation Models
+- Large Language Models (LLM)
+- Architecture Transformer
+- Prompt Engineering
+- Hallucinations et limites de l'IA
+- Génération de code assistée par l'IA
+- Introduction à Google Cloud et Vertex AI
+
+🔗 [Vérifier mon badge Google Cloud](https://www.skills.google/public_profiles/a0f755f2-42dc-4dfa-b03d-23b1f85429e2)
+
+---
+
 ## Objectifs professionnels
 
-Développer un portfolio de projets concrets en Data Analytics, Business Intelligence, support IT et automatisation, afin de démontrer mes compétences techniques et analytiques.
+Développer un portfolio de projets concrets en Intelligence Artificielle (IA), Data Analytics, Business Intelligence, support IT et automatisation, afin de démontrer mes compétences techniques, analytiques et ma capacité à intégrer les technologies émergentes dans des solutions professionnelles.
 
 ---
 
