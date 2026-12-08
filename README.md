@@ -1,6 +1,6 @@
 # TianouYoumbi | Portfolio professionnel
 
-### IT Support Engineer | Data Analytics & Power BI | IT Trainer
+### IT Support Engineer | Data Analytics & Power BI | Generative AI | IT Trainer
 
 Bienvenue sur mon portfolio GitHub !
 
@@ -118,7 +118,6 @@ Préparation à la certification **Microsoft Certified: Power BI Data Analyst As
 - Introduction à Google Cloud et Vertex AI
 
 🔗 [Vérifier mon badge Google Cloud](https://www.skills.google/public_profiles/a0f755f2-42dc-4dfa-b03d-23b1f85429e2)
-
 ---
 
 ## Objectifs professionnels
