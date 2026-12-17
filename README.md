@@ -119,7 +119,25 @@ Préparation à la certification **Microsoft Certified: Power BI Data Analyst As
 
 🔗 [Vérifier mon badge Google Cloud](https://www.skills.google/public_profiles/a0f755f2-42dc-4dfa-b03d-23b1f85429e2)
 ---
+### 🏅 Data Fundamentals for AI — Salesforce
 
+- **Plateforme :** Salesforce Trailhead
+- **Date d'obtention :** 17 décembre 2026
+- **Statut :** Formation terminée ✅
+- **Résultat :** 4 unités validées — 400/400 points
+- **Badge numérique :** obtenu
+
+**Compétences acquises :**
+
+- Classification et qualité des données
+- Collecte, nettoyage et préparation des données
+- Fondamentaux du Machine Learning
+- IA prédictive et IA générative
+- Gouvernance et confidentialité des données
+- Éthique et intelligence artificielle responsable
+- Introduction à Einstein Trust Layer
+
+🔗 [Vérifier mon badge Salesforce](https://www.salesforce.com/trailblazer/duryo70n6hv3jix84y)
 ## Objectifs professionnels
 
 Développer un portfolio de projets concrets en Intelligence Artificielle (IA), Data Analytics, Business Intelligence, support IT et automatisation, afin de démontrer mes compétences techniques, analytiques et ma capacité à intégrer les technologies émergentes dans des solutions professionnelles.
