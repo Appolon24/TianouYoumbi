@@ -138,6 +138,27 @@ Préparation à la certification **Microsoft Certified: Power BI Data Analyst As
 - Introduction à Einstein Trust Layer
 
 🔗 [Vérifier mon badge Salesforce](https://www.salesforce.com/trailblazer/duryo70n6hv3jix84y)
+
+### 🏅 Prompt Fundamentals — Salesforce
+
+- **Plateforme :** Salesforce Trailhead
+- **Date d'obtention :** 18 décembre 2026
+- **Statut :** Formation terminée ✅
+- **Résultat :** 5 unités validées — 500/500 points
+- **Badge numérique :** obtenu
+
+**Compétences étudiées :**
+
+- Prompt Engineering
+- Structuration des prompts en six composantes
+- Séparation des instructions et des données
+- Prompt Design Patterns
+- Sélection et évaluation des modèles LLM
+- Test et optimisation des prompts
+- Amélioration continue
+
+🔗 [Vérifier mon badge Salesforce](https://www.salesforce.com/trailblazer/duryo70n6hv3jix84y)
+
 ## Objectifs professionnels
 
 Développer un portfolio de projets concrets en Intelligence Artificielle (IA), Data Analytics, Business Intelligence, support IT et automatisation, afin de démontrer mes compétences techniques, analytiques et ma capacité à intégrer les technologies émergentes dans des solutions professionnelles.
