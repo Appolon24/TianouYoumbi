@@ -1,424 +1,401 @@
-# Rapport d’intervention technique — INC-001
+# TP n°1 — AI-Assisted IT Support
 
-> Simulation pédagogique — Rapport fourni par l’utilisateur, remis en forme pour GitHub. Les recommandations d’origine sont conservées ; les références dont les liens n’ont pas été copiés restent sous leur libellé d’origine.
+> Note d’archivage : réponse V1.0 transmise en Markdown, mise en forme harmonisée ; schéma de décision transcrit depuis la capture originale. Les références sans URL ont été conservées telles quelles.
 
-## 1. Analyse du diagnostic
+## Rapport d'intervention technique — INC-001
 
-### 1.1. Faits établis
+Référence
 
-- Windows charge actuellement le profil C:\Users\TEMP.
-- Le dossier du profil habituel C:\Users\Utilisateur existe toujours.
-- L'incident est survenu après un arrêt forcé.
-- BitLocker est activé.
-- Aucune sauvegarde récente n'est disponible.
-- Un autre compte administrateur est accessible.
+**INC-001**
 
-Diagnostic confirmé : Windows a ouvert une session avec un profil temporaire à la place du profil habituel.
+Incident
 
-Cela explique l'apparence d'un ordinateur réinitialisé et l'absence apparente des fichiers personnels sur le Bureau.
+**Défaillance du service ProfSvc**
 
-Cependant, la présence du dossier d'origine ne permet pas encore de garantir l'intégrité de son contenu. Microsoft confirme également que les fichiers créés dans une session temporaire risquent d'être perdus lors de la déconnexion.
+Niveau de support
 
-*Microsoft Support*
+**L2**
 
-### 1.2. Hypothèses classées par probabilité
+Priorité proposée
 
-| Rang | Hypothèse | Probabilité estimée | Test de confirmation |
-| --- | --- | --- | --- |
-| 1 | Association du profil incorrecte dans le registre, notamment clé SID .bak | Forte | Examiner ProfileList |
-| 2 | Corruption de NTUSER.DAT | Forte | Examiner les journaux ProfSvc et vérifier la ruche utilisateur |
-| 3 | Échec transitoire de chargement du profil | Moyenne | Tester une nouvelle connexion après sauvegarde |
-| 4 | Erreur du système de fichiers NTFS | Moyenne | Examiner les événements disque et NTFS |
-| 5 | Permissions NTFS incorrectes | Faible à moyenne | Examiner les droits du dossier personnel |
-| 6 | Défaillance du SSD NVMe | Faible à moyenne | Examiner les indicateurs de santé du SSD |
+P2 – Élevée
 
-Ce classement est provisoire : il ne repose pas sur des résultats de tests déjà obtenus.
+Risque de perte de données
 
-### 1.3. Informations complémentaires nécessaires
+Élevé
 
-Trois questions ciblées :
+Statut
 
-1. La clé de récupération BitLocker est-elle disponible ?
-2. Un support de stockage externe disposant d'un espace suffisant est-il disponible ?
-3. Quels sont les résultats de l'inspection de ProfileList et des journaux User Profile Service ?
-En attendant les réponses, la procédure suivante reste applicable sous réserve de respecter les conditions de sécurité indiquées.
+Diagnostic en cours
 
-## 2. Procédure de diagnostic et de récupération
+## 1. Analyse du contexte technique
 
-### Phase A — Diagnostic non destructif
+| Caractéristique             | Information collectée  |
+| --------------------------- | ---------------------- |
+| Système                     | Windows 11 Pro 25H2    |
+| Type de compte              | Local                  |
+| Poste                       | Ordinateur portable    |
+| Stockage                    | SSD NVMe 512 Go        |
+| BitLocker                   | Activé                 |
+| Synchronisation OneDrive    | Non                    |
+| Sauvegarde disponible       | Non                    |
+| Autre compte administrateur | Disponible             |
+| Événement déclencheur       | Arrêt forcé du PC      |
+| Profil chargé               | `C:\Users\TEMP`        |
+| Profil habituel             | `C:\Users\Utilisateur` |
+| Dossier d'origine           | Toujours présent       |
+| Registre ProfileList        | Non vérifié            |
+| Journaux d'événements       | Non collectés          |
 
-**Risque faible**
+### Diagnostic préliminaire
 
-#### Étape A1 — Confirmer le profil chargé et relever le SID
+**Windows a chargé un profil utilisateur temporaire au lieu du profil habituel.**
 
-Dans l'invite de commandes (CMD) de la session temporaire :
+La présence de l'ancien dossier utilisateur est encourageante : les données pourraient toujours être présentes sur le SSD. Toutefois, leur intégrité et leur accessibilité restent à vérifier.
+
+## 2. Hypothèses classées par probabilité
+
+| Hypothèse                                                               | Probabilité estimée | Test de confirmation                        |
+| ----------------------------------------------------------------------- | ------------------- | ------------------------------------------- |
+| Chargement d'un profil temporaire                                       | Confirmé            | Vérifier `%USERPROFILE%`                    |
+| Association incorrecte du profil dans le registre, notamment clé `.bak` | Élevée              | Examiner `ProfileList`                      |
+| Corruption de `NTUSER.DAT`                                              | Possible            | Analyser les événements ProfSvc             |
+| Erreur du système de fichiers NTFS                                      | Possible            | Contrôler les événements disque et NTFS     |
+| Permissions NTFS incorrectes                                            | Possible            | Examiner les ACL du dossier                 |
+| Défaillance matérielle du SSD                                           | À investiguer       | Vérifier les indicateurs de santé du disque |
+
+Ces probabilités sont des estimations qualitatives, et non des résultats de tests.
+
+### Trois informations complémentaires à obtenir
+
+1. Les documents habituels sont-ils visibles et lisibles dans `C:\Users\Utilisateur` ?
+2. Un disque externe disposant d'un espace suffisant est-il disponible pour la sauvegarde ?
+3. La clé de récupération BitLocker est-elle accessible ?
+
+En attendant ces réponses, voici le plan provisoire d'intervention.
+
+## 3. Procédure de diagnostic et de récupération
+
+1. Confirmer le chargement du profil temporaire.
+2. Vérifier BitLocker et l'état du stockage.
+3. Sauvegarder les données sur un support externe.
+4. Analyser le registre et les journaux Windows.
+5. Appliquer la réparation adaptée au diagnostic.
+6. Vérifier l'intégrité des données et la stabilité du profil.
+
+### Étape 1 — Confirmer le profil temporaire
+
+Risque faible
+
+**Environnement :** session utilisateur actuellement ouverte, invite de commandes CMD.
 
 ```bat
 echo %USERPROFILE%
-whoami
-whoami /user
 ```
 
-Résultat attendu pour la première commande, selon le jeu de données :
+Résultat attendu selon les informations communiquées :
 
 ```text
 C:\Users\TEMP
 ```
 
-Le SID (identifiant de sécurité) permettra d'identifier précisément le compte concerné dans le registre.
+Identifier également le SID (Security Identifier) du compte :
 
-Important : copier sur un support externe tout fichier créé ou modifié dans la session temporaire avant de se déconnecter.
+```bat
+whoami /user
+```
 
-Fermer ensuite cette session et ouvrir celle de l'autre administrateur disponible.
+Vérifier la présence de l'ancien profil :
 
-#### Étape A2 — Vérifier BitLocker
+```bat
+dir C:\Users /a
+```
+
+**Attention :** avant de fermer cette session, sauvegarder sur un support externe tous les nouveaux documents créés dans le profil temporaire. Windows peut les perdre lors de la déconnexion. 
+
+*Microsoft Support*
+
+### Étape 2 — Vérifier BitLocker et l'état du SSD
+
+Risque faible
+
+Après avoir sauvegardé les nouveaux fichiers du profil temporaire, ouvrir une session avec l'autre compte administrateur disponible.
 
 Dans CMD en tant qu'administrateur :
 
 ```bat
 manage-bde -status C:
+```
+
+Vérifier les protecteurs BitLocker :
+
+```bat
 manage-bde -protectors -get C:
 ```
 
-Vérifier :
-
-- L'état du chiffrement.
-- L'état de la protection.
-- La disponibilité d'une clé de récupération correspondant au lecteur.
-
-Ne pas communiquer les 48 chiffres de cette clé à une IA et ne pas les intégrer au rapport d'intervention.
-
-Il est inutile de désactiver BitLocker pour effectuer le diagnostic courant.
+La clé de récupération, si elle est affichée, doit être conservée dans un emplacement sécurisé distinct de l'ordinateur. Ne pas la communiquer dans le ticket d'incident ni à une IA. 
 
 *Microsoft Learn+1*
 
-#### Étape A3 — Vérifier la présence des données personnelles
-
-Dans CMD administrateur :
-
-```bat
-dir "C:\Users" /a
-dir "C:\Users\Utilisateur" /a
-dir "C:\Users\Utilisateur\Desktop" /a
-dir "C:\Users\Utilisateur\Documents" /a
-```
-
-Ces commandes permettent de vérifier si les fichiers d'origine sont encore accessibles.
-
-Ne pas déplacer, supprimer ou renommer les dossiers.
-
-#### Étape A4 — Examiner le registre ProfileList
-
-Dans CMD administrateur :
-
-```bat
-reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" /s
-```
-
-Rechercher :
-
-- Le SID relevé à l'étape A1.
-- Une éventuelle clé portant le suffixe .bak.
-- La valeur ProfileImagePath.
-- Les valeurs State et RefCount, si elles existent.
-
-**Exemple hypothétique de résultat — non confirmé pour INC-001**
-
-ProfileList
-
-```text
-S-1-5-21-…-1001
-ProfileImagePath = C:\Users\TEMP
-
-S-1-5-21-…-1001.bak
-ProfileImagePath = C:\Users\Utilisateur
-```
-
-Si cette configuration est observée, l'hypothèse d'un problème d'association du profil dans le registre devient particulièrement pertinente.
-
-#### Étape A5 — Examiner les journaux d'événements
-
-Dans CMD :
-
-```bat
-eventvwr.msc
-```
-
-Examiner :
-
-- Journaux Windows → Application.
-- Journaux Windows → Système.
-- Journaux des applications et services → Microsoft → Windows → User Profile Service → Operational.
-
-| ID d'événement à rechercher | Signification possible |
-| --- | --- |
-| 1500 | Échec de chargement du profil |
-| 1508 | Difficulté de chargement du registre utilisateur |
-| 1509 | Erreur d'accès ou de copie de fichiers du profil |
-| 1511 | Ouverture d'un profil temporaire |
-| 1515 | Sauvegarde du profil par Windows |
-
-Analyser le texte complet des événements, leur date et les éventuels codes d'erreur associés avant de conclure.
-
-Microsoft recommande notamment d'examiner les avertissements et erreurs de ce service ainsi que son journal opérationnel.
-
-*Microsoft Learn*
-
-Il est également possible de collecter les événements récents dans PowerShell administrateur :
-
-```powershell
-Get-WinEvent -FilterHashtable @{
-    LogName = 'Application'
-    ID = 1500,1508,1509,1511,1515
-} -MaxEvents 30 |
-Format-List TimeCreated,Id,ProviderName,Message
-```
-
-#### Étape A6 — Contrôler les permissions NTFS et l'état du SSD
-
-Dans CMD administrateur :
-
-```bat
-icacls "C:\Users\Utilisateur"
-icacls "C:\Users\Utilisateur\NTUSER.DAT"
-```
-
-Dans PowerShell administrateur :
+Dans PowerShell en tant qu'administrateur :
 
 ```powershell
 Get-PhysicalDisk |
-Select-Object FriendlyName,MediaType,HealthStatus,OperationalStatus
+Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus
 ```
 
-```powershell
-Get-PhysicalDisk |
-Get-StorageReliabilityCounter |
-Format-List
-```
+Un résultat `Healthy` est rassurant, mais ne garantit pas l'absence de défaillance.
 
-Ces commandes permettent notamment d'examiner les indicateurs de fiabilité disponibles pour le support de stockage.
+Si des erreurs matérielles, des blocages importants ou des erreurs de lecture apparaissent, interrompre les réparations et envisager une récupération spécialisée ou une image du disque.
 
-*Microsoft Learn+1*
+### Étape 3 — Sauvegarder les données personnelles
 
-Un état Healthy ne garantit toutefois pas l'absence de panne.
+Risque faible si le SSD est stable
 
-Point d'arrêt : en présence d'erreurs matérielles importantes, de déconnexions du SSD ou d'erreurs de lecture répétées, interrompre les diagnostics ordinaires et privilégier une image de récupération réalisée par un spécialiste.
+Connecter un disque externe disposant d'un espace suffisant, idéalement chiffré et formaté en NTFS.
 
-### Phase B — Sauvegarde préventive
-
-**Risque faible si le SSD est stable**
-
-#### Étape B1 — Sauvegarder le profil d'origine
-
-Pour la simulation, on suppose qu'un disque externe NTFS chiffré, suffisamment dimensionné, utilise la lettre E:. Cette lettre doit être vérifiée avant l'exécution.
+Pour cette simulation, je suppose que sa lettre est `E:`. Il faut impérativement le vérifier avant l'exécution.
 
 Dans CMD administrateur :
 
 ```bat
-mkdir "E:\Backup_INC-001"
+mkdir "E:\INC-001"
 ```
 
 ```bat
-robocopy "C:\Users\Utilisateur" "E:\Backup_INC-001\Utilisateur" /E /COPY:DAT /DCOPY:DAT /XJ /SL /ZB /R:1 /W:2 /LOG:"E:\Backup_INC-001\backup.log" /TEE
+robocopy "C:\Users\Utilisateur" "E:\INC-001\Utilisateur" /E /XJ /SL /COPY:DAT /DCOPY:DAT /R:1 /W:1 /LOG:"E:\INC-001\sauvegarde.log"
 ```
-
-Immédiatement après la copie :
 
 ```bat
 echo %ERRORLEVEL%
 ```
 
-| Paramètre | Fonction |
-| --- | --- |
-| /E | Copie des sous-dossiers |
-| /COPY:DAT | Conservation des données, attributs et dates |
-| /DCOPY:DAT | Conservation des informations des dossiers |
-| /XJ | Exclusion des jonctions |
-| /SL | Copie des liens symboliques sans suivre leur cible |
-| /ZB | Copie redémarrable avec recours au mode sauvegarde si nécessaire |
-| /R:1 | Limitation des nouvelles tentatives |
-| /LOG | Conservation d'un journal de copie |
+**Explication des paramètres :**
 
-Ne pas utiliser les paramètres /MIR, /PURGE ou /MOVE, qui pourraient entraîner des suppressions.
+| Paramètre   | Fonction                                              |
+| ----------- | ----------------------------------------------------- |
+| `/E`        | Copie les sous-dossiers, y compris les dossiers vides |
+| `/XJ`       | Exclut les points de jonction                         |
+| `/SL`       | Évite de suivre les liens symboliques                 |
+| `/COPY:DAT` | Copie les données, attributs et dates                 |
+| `/R:1`      | Limite les nouvelles tentatives                       |
+| `/W:1`      | Définit l'attente entre les tentatives                |
+| `/LOG`      | Enregistre le compte rendu de sauvegarde              |
 
-Un code de retour Robocopy supérieur ou égal à 8 indique au moins un échec de copie.
+Un code de retour Robocopy supérieur ou égal à 8 indique au moins un échec de copie. Les codes inférieurs doivent également être interprétés et le journal vérifié. 
+
+*Microsoft Learn+1*
+
+**Contrôles obligatoires avant de poursuivre :**
+
+- Vérifier les fichiers et dossiers sauvegardés.
+- Consulter le journal Robocopy et résoudre les éventuelles erreurs.
+- Ouvrir plusieurs documents directement depuis le disque externe.
+- Vérifier les données importantes, notamment les archives de messagerie.
+- Vérifier les éventuels fichiers chiffrés avec EFS et les données protégées par le compte d'origine.
+
+Ne pas utiliser les paramètres `/MIR`, `/MOV` ou `/MOVE` pour cette opération de sauvegarde.
+
+### Étape 4 — Analyser les journaux d'événements
+
+Risque faible
+
+Ouvrir l'Observateur d'événements :
+
+```bat
+eventvwr.msc
+```
+
+Accéder à :
+
+**Journaux Windows → Application**
+
+Rechercher les événements du service de profil utilisateur.
+
+| ID d'événement | Signification indicative                               |
+| -------------- | ------------------------------------------------------ |
+| 1500           | Échec de chargement du profil                          |
+| 1502           | Impossible de charger le profil local                  |
+| 1508           | Difficulté de chargement du registre utilisateur       |
+| 1509           | Erreur de copie d'un fichier du profil                 |
+| 1511           | Utilisation d'un profil temporaire                     |
+| 1515           | Profil sauvegardé par Windows à la suite d'un incident |
+
+Collecte complémentaire dans PowerShell administrateur :
+
+```powershell
+Get-WinEvent -FilterHashtable @{
+    LogName = 'Application'
+    ID = 1500,1502,1508,1509,1511,1515
+    StartTime = (Get-Date).AddDays(-7)
+} -ErrorAction SilentlyContinue |
+Select-Object TimeCreated, Id, ProviderName, Message |
+Format-List
+```
+
+Lire le message détaillé et vérifier sa source avant d'en tirer une conclusion.
+
+### Étape 5 — Examiner le registre Windows
+
+Risque faible en lecture seule
+
+Depuis CMD administrateur :
+
+```bat
+reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" /s
+```
+
+Ou ouvrir l'éditeur de registre :
+
+```bat
+regedit
+```
+
+Naviguer jusqu'à :
+
+```text
+HKEY_LOCAL_MACHINE
+ └─ SOFTWARE
+    └─ Microsoft
+       └─ Windows NT
+          └─ CurrentVersion
+             └─ ProfileList
+```
+
+Rechercher le SID précédemment identifié et examiner la valeur `ProfileImagePath`.
+
+**Exemple simulé de résultat possible**
+
+**S-1-5-21-…-1001**
+
+ProfileImagePath : C:\Users\TEMP
+
+Profil temporaire
+
+**S-1-5-21-…-1001.bak**
+
+ProfileImagePath : C:\Users\Utilisateur
+
+Profil d'origine
+
+Si cette configuration est effectivement constatée, l'hypothèse d'une association incorrecte du profil dans le registre devient fortement plausible.
+
+## 4. Réparation conditionnelle
+
+### Scénario A — Une clé `.bak` correspondant exactement au compte est présente
+
+Risque moyen
+
+Prérequis : sauvegarde vérifiée, clé BitLocker disponible, compte concerné déconnecté et aucune indication de défaillance du SSD.
+
+Exporter le registre depuis CMD administrateur :
+
+```bat
+reg export "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" "E:\INC-001\ProfileList.reg"
+```
+
+Vérifier que l'export a réussi. Microsoft recommande de sauvegarder le registre avant toute modification directe. 
 
 *Microsoft Learn*
 
-Cette copie constitue une sauvegarde de fichiers, pas une image complète du système. Les éventuels fichiers chiffrés par EFS, données situées hors du profil et fichiers verrouillés nécessitent une prise en charge spécifique.
+Dans `regedit`, uniquement si les deux clés correspondent au même SID et aux chemins attendus :
 
-#### Étape B2 — Vérifier la sauvegarde
+1. Renommer la clé sans `.bak` en ajoutant un suffixe `.old` libre.
+2. Renommer la clé d'origine en retirant l'extension `.bak`.
+3. Vérifier que `ProfileImagePath` pointe vers `C:\Users\Utilisateur`.
+4. Dans la clé restaurée, examiner `State` et `RefCount`. Si elles sont présentes et que le profil est bien déchargé, leur remise à zéro peut faire partie de cette réparation.
+5. Conserver les anciennes entrées.
+6. Redémarrer normalement et tester la connexion.
 
-- [ ] Examiner le fichier backup.log.
-- [ ] Vérifier l'absence de fichiers en échec.
-- [ ] Investiguer les éventuelles différences signalées.
-- [ ] Comparer les dossiers et les tailles des fichiers.
-- [ ] Ouvrir les documents, images et fichiers professionnels prioritaires.
-- [ ] Comparer les empreintes des fichiers critiques.
-
-Exemple de vérification avec PowerShell :
-
-```powershell
-Get-FileHash "C:\Users\Utilisateur\Documents\rapport.docx"
-Get-FileHash "E:\Backup_INC-001\Utilisateur\Documents\rapport.docx"
-```
-
-rapport.docx est un nom de fichier fictif à remplacer par un fichier existant.
-
-Les deux empreintes SHA-256 doivent être identiques.
-
-#### Étape B3 — Exporter le registre
-
-Dans CMD administrateur :
-
-```bat
-reg export "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" "E:\Backup_INC-001\ProfileList_avant.reg"
-```
-
-Vérifier que le fichier .reg existe et contient les clés concernées. La commande reg export est prévue pour exporter une branche du registre avec ses valeurs et sous-clés.
-
-*Microsoft Learn*
-
-Aucune réparation ne doit commencer avant la validation de la sauvegarde.
-
-### Phase C — Réparation ciblée
-
-#### Étape C1 — Tester une nouvelle connexion
-
-**Risque faible après sauvegarde**
-
-Une fois les données sauvegardées et la clé BitLocker disponible :
-
-1. Redémarrer normalement l'ordinateur.
-2. Ouvrir la session du compte habituel.
-3. Vérifier le profil chargé avec :
-
-```bat
-echo %USERPROFILE%
-```
-
-Si le résultat est C:\Users\Utilisateur et que les données sont accessibles, poursuivre directement vers les vérifications finales.
-
-#### Étape C2 — Corriger une association de profil .bak
-
-**Risque moyen**
-
-Cette intervention est conditionnelle. Elle ne s'applique que lorsque :
-
-- Le SID du compte concerné a été confirmé.
-- La clé .bak correspond au profil d'origine.
-- La clé sans .bak, si présente, correspond au profil temporaire.
-- L'utilisateur concerné est déconnecté et son profil n'est pas chargé.
-- La sauvegarde des données et l'export du registre sont vérifiés.
-
-Depuis la session de l'autre administrateur, ouvrir PowerShell 64 bits en tant qu'administrateur.
-
-Vérifier l'état du profil :
-
-```powershell
-Get-CimInstance Win32_UserProfile |
-Select-Object SID,LocalPath,Loaded
-```
-
-Si deux clés correspondant exactement au même SID sont présentes, la procédure consiste à préserver la clé temporaire sous un autre nom et à retirer le suffixe .bak de la clé d'origine.
-
-**Avant**
-
-```text
- SID
-C:\Users\TEMP
- SID.bak
-C:\Users\Utilisateur
-```
-
-**Après**
-
-```text
- SID.inc001-old
-Ancienne clé préservée
- SID
-C:\Users\Utilisateur
-```
-
-Commandes PowerShell, à adapter au SID effectivement relevé :
-
-```powershell
-$sid = Read-Host "Saisir le SID verifie du compte"
-
-$base = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList'
-
-Get-ItemProperty "$base\$sid"
-Get-ItemProperty "$base\$sid.bak"
-```
-
-Après validation manuelle des deux chemins et confirmation que le nom de destination est libre, exécuter séparément :
-
-```powershell
-Rename-Item -LiteralPath "$base\$sid" `
--NewName "$sid.inc001-old" -ErrorAction Stop
-```
-
-```powershell
-Rename-Item -LiteralPath "$base\$sid.bak" `
--NewName "$sid" -ErrorAction Stop
-```
-
-Contrôler ensuite les valeurs du profil réassocié :
-
-```powershell
-Get-ItemProperty "$base\$sid" |
-Select-Object ProfileImagePath,State,RefCount
-```
-
-Lorsque le diagnostic confirme que les valeurs existantes State et RefCount doivent être réinitialisées, et uniquement lorsque le profil est déchargé, leur réinitialisation peut être envisagée :
-
-```powershell
-Set-ItemProperty -LiteralPath "$base\$sid" `
--Name State -Value 0
-```
-
-```powershell
-Set-ItemProperty -LiteralPath "$base\$sid" `
--Name RefCount -Value 0
-```
-
-Ne pas créer automatiquement les valeurs absentes.
-
-Cette manipulation du registre est une solution conditionnelle rapportée sur Microsoft Q&A ; elle ne constitue pas un correctif universel officiellement validé pour tous les incidents Windows 11 25H2.
+Cette technique est notamment décrite dans la communauté Microsoft Q&A. Elle n'est cependant pas une réparation universelle garantie. 
 
 *Microsoft Q&A*
 
-Si aucune clé .bak n'existe, si les chemins ne correspondent pas ou si une commande échoue, arrêter cette procédure.
+En l'absence de la configuration exacte décrite, ne pas effectuer cette modification.
 
-En cas de retour arrière, examiner les clés présentes, inverser les renommages lorsque cela est possible et restaurer les valeurs d'origine à partir de l'export. Une simple importation du fichier .reg ne supprime pas automatiquement les nouvelles clés créées.
+### **Scénario B — Corruption probable de **`NTUSER.DAT`
 
-#### Étape C3 — Traiter une erreur NTFS éventuelle
+Risque moyen
 
-**Risque moyen à élevé**
+Vérifier sa présence :
 
-Si les journaux indiquent des anomalies du système de fichiers et que le SSD est stable, effectuer un contrôle depuis CMD administrateur :
+```bat
+dir "C:\Users\Utilisateur\NTUSER.DAT" /a
+```
+
+La présence du fichier ne prouve pas qu'il est intact.
+
+Si les journaux confirment une corruption du registre utilisateur et que le chargement échoue toujours, privilégier la migration vers un nouveau profil plutôt que le remplacement hasardeux de `NTUSER.DAT`.
+
+### Scénario C — Erreur de permissions NTFS
+
+Risque moyen
+
+Examiner les permissions :
+
+```bat
+icacls "C:\Users\Utilisateur"
+```
+
+Comparer le SID du compte et les autorisations existantes.
+
+Ne pas exécuter de réinitialisation récursive des permissions ou de prise de possession systématique sans avoir identifié précisément l'anomalie.
+
+### Scénario D — Erreur du système de fichiers
+
+Risque élevé lors de la réparation
+
+Après sauvegarde vérifiée et en l'absence d'indication de panne matérielle, lancer un contrôle sans option de réparation :
 
 ```bat
 chkdsk C:
 ```
 
-Si des erreurs logiques nécessitant une correction sont confirmées, après sauvegarde et validation humaine :
+Si des erreurs logiques nécessitant une correction sont confirmées :
 
 ```bat
 chkdsk C: /f
 ```
 
-Windows pourra proposer de programmer la réparation au prochain redémarrage.
-
-La première commande effectue un contrôle sans correction, tandis que /f peut modifier le système de fichiers pour corriger ses erreurs.
+Windows pourra demander de planifier l'opération au prochain redémarrage. L'option `/f` modifie le système de fichiers : elle ne doit pas être exécutée prématurément. 
 
 *Microsoft Learn*
 
-Ne pas lancer systématiquement chkdsk /r sur le SSD. En cas de suspicion de panne matérielle, privilégier la récupération des données avant ces opérations.
+## 5. Plan B — Migration vers un nouveau profil
 
-#### Précautions en environnement WinRE
+Risque moyen
 
-Si Windows ne démarre plus et qu'une intervention depuis l'environnement de récupération devient nécessaire :
+Si le profil reste inutilisable, Microsoft recommande de créer un nouveau compte puis d'y transférer les fichiers personnels de l'ancien profil. 
+
+*Microsoft Support*
+
+### Procédure
+
+1. Créer un nouveau compte local, par exemple `Utilisateur_Recup`.
+2. Ouvrir une première session afin que Windows initialise son profil.
+3. Fermer cette session.
+4. Depuis le compte administrateur de maintenance, copier les données personnelles vérifiées vers le nouveau profil.
+5. Vérifier les permissions, les applications et les données restaurées.
+
+Dossiers à récupérer en priorité :
+
+- Bureau
+- Documents
+- Téléchargements
+- Images
+- Vidéos
+- Musique
+- Favoris et archives de messagerie
+
+Ne pas recopier indistinctement `NTUSER.DAT`, `UsrClass.dat` ou l'intégralité d'`AppData`, sous peine de réintroduire des éléments corrompus.
+
+Conserver l'ancien profil, même après une migration réussie, jusqu'à validation complète par l'utilisateur.
+
+### Recours exceptionnel à WinRE
+
+En cas d'impossibilité d'ouvrir une session administrateur, l'environnement de récupération Windows peut être utilisé.
+
+Dans son invite de commandes :
 
 ```bat
 diskpart
@@ -426,108 +403,79 @@ list volume
 exit
 ```
 
-Vérifier les lettres des partitions et leur état avec :
+Vérifier les lettres de lecteurs, puis :
 
 ```bat
 manage-bde -status
 ```
 
-La partition Windows peut être identifiée par une lettre différente de C:. Ne pas exécuter de commande de réparation avant d'avoir identifié et, si nécessaire, déverrouillé le lecteur concerné.
-
-## 3. Plan B — Migration vers un nouveau profil
-
-**Risque moyen**
-
-Si le profil reste inutilisable, notamment en cas de corruption de NTUSER.DAT non résolue, créer un nouveau profil utilisateur.
-
-Cette approche correspond à la solution de migration recommandée par Microsoft pour un profil utilisateur corrompu.
-
-*Microsoft Support*
-
-### Procédure
-
-1. Créer un nouveau compte local depuis CMD administrateur :
+Si le volume Windows, identifié par exemple comme `D:`, est verrouillé :
 
 ```bat
-net user Utilisateur_REC * /add
+manage-bde -unlock D: -RecoveryPassword CLE-DE-48-CHIFFRES
 ```
 
-L'astérisque permet de saisir le mot de passe sans l'inscrire directement dans la commande.
+Remplacer le texte indicatif par la véritable clé de récupération, sans la divulguer. 
 
-2. Ouvrir une première session avec le nouveau compte afin que Windows crée son profil.
-3. Vérifier le chemin réel du nouveau profil avec echo %USERPROFILE%.
-4. Copier les données personnelles depuis la sauvegarde vers les dossiers correspondants.
+*Microsoft Learn*
 
-| Données | Action |
-| --- | --- |
-| Bureau | Copier |
-| Documents | Copier |
-| Images | Copier |
-| Téléchargements | Copier |
-| Musique et vidéos | Copier |
-| Données Outlook et navigateurs | Migrer et vérifier individuellement |
-| AppData | Migrer uniquement les éléments nécessaires |
-| NTUSER.DAT | Ne pas restaurer dans le nouveau profil |
-| UsrClass.dat | Ne pas restaurer dans le nouveau profil |
+## 6. Arbre décisionnel de résolution
 
-5. Reconfigurer les applications.
-6. Vérifier les permissions, l'accès aux données et les paramètres de sécurité.
-7. Conserver l'ancien compte, son dossier personnel et la sauvegarde jusqu'à la validation définitive.
+> Transcription du schéma figurant dans la capture originale (absent de la copie Markdown).
 
-## 4. Critères de réussite
+```text
+Profil temporaire confirmé
+          ↓
+Sauvegarde vérifiée
+          ↓
+Analyse du registre et des logs
+          ├── Clé .bak correspondante : réparation ciblée
+          └── Corruption ou autre cause : diagnostic / nouveau profil
+          ↓ (les deux branches)
+Test de connexion
+          ├── Succès : validation
+          └── Échec : plan B / escalade
+```
 
-### Checklist de clôture INC-001
+## 7. Critères de réussite
 
-0/9
+**Checklist de validation**
 
-- [ ] Le compte habituel ou le nouveau compte validé ouvre une session normale.
-- [ ] Aucun profil temporaire n'est chargé.
-- [ ] Les fichiers personnels sont présents et lisibles.
-- [ ] Les applications essentielles fonctionnent.
-- [ ] Les nouveaux fichiers persistent après déconnexion.
-- [ ] Deux redémarrages normaux sont effectués avec succès.
-- [ ] Aucune nouvelle erreur de chargement du profil n'est constatée.
-- [ ] La sauvegarde externe est vérifiée et conservée.
-- [ ] BitLocker reste actif et sa clé de récupération est disponible.
+0/7
 
-**Incident non clôturé**
+- [ ] Le compte utilisateur s'ouvre normalement.
+- [ ] Le profil chargé n'est plus C:\Users\TEMP.
+- [ ] Les documents personnels sont accessibles et intacts.
+- [ ] Les applications principales fonctionnent.
+- [ ] Aucun nouvel événement ProfSvc critique n'est observé.
+- [ ] La connexion reste fonctionnelle après plusieurs redémarrages normaux.
+- [ ] Une sauvegarde complète et vérifiée est disponible.
 
-## 5. Mesures de prévention
+
+Incident non clôturé — contrôles en attente.
+
+## 8. Mesures préventives
 
 - Mettre en place une stratégie de sauvegarde 3-2-1.
-- Tester régulièrement la restauration des sauvegardes.
-- Éviter les arrêts forcés.
-- Conserver la clé de récupération BitLocker dans un emplacement sécurisé.
-- Envisager la synchronisation des dossiers personnels avec OneDrive, sans la considérer comme un substitut à une sauvegarde indépendante.
+- Éviter les arrêts forcés de l'ordinateur.
 - Surveiller périodiquement l'état du SSD.
-- Maintenir Windows et les pilotes à jour.
-- Disposer d'un compte administrateur de secours sécurisé.
+- Conserver la clé de récupération BitLocker en lieu sûr.
+- Maintenir un compte administrateur de secours.
+- Tester régulièrement la restauration des sauvegardes.
 
-## 6. Synthèse des risques
+## 9. Conclusion du technicien Support IT L2
 
-| Intervention | Risque pour les données |
-| --- | --- |
-| Lecture du registre | Faible |
-| Consultation des journaux | Faible |
-| Sauvegarde sur disque externe, SSD stable | Faible |
-| Export du registre | Faible |
-| Modification de ProfileList | Moyen |
-| Migration vers un nouveau profil | Moyen |
-| Réparation NTFS sur disque suspect | Élevé |
-| Suppression du profil sans sauvegarde | Élevé |
+| Élément                  | Conclusion                        |
+| ------------------------ | --------------------------------- |
+| Diagnostic préliminaire  | Chargement d'un profil temporaire |
+| Cause racine             | Non encore confirmée              |
+| Récupération des données | Potentiellement possible          |
+| Réinstallation Windows   | Non recommandée à ce stade        |
+| Action prioritaire       | Sauvegarde externe vérifiée       |
+| Statut INC-001           | Ouvert                            |
 
-## 7. Conclusion du rapport d'intervention
+**Décision technique :** ne lancer ni restauration système, ni réinitialisation de Windows, ni modification du registre avant la sécurisation des données.
 
-| Élément | Conclusion |
-| --- | --- |
-| Diagnostic initial | Chargement d'un profil temporaire |
-| Cause racine | Non confirmée |
-| Récupération des données | Potentiellement possible |
-| Restauration système | Non prioritaire |
-| Solution privilégiée | Sauvegarde suivie d'une réparation ciblée |
-| Solution alternative | Migration vers un nouveau profil |
-| Statut du ticket | En cours de diagnostic |
+Cette intervention reste une simulation : aucune commande n'a réellement été exécutée et la priorité P2 proposée devra être adaptée aux règles de gestion des incidents de l'entreprise.
 
-Recommandation finale du support IT niveau 2 : préserver les données, confirmer la cause exacte de l'échec du service ProfSvc, puis sélectionner la réparation la moins risquée.
-
-Aucun résultat de commande, aucune présence de clé .bak et aucune réussite de réparation ne sont considérés comme acquis dans cette simulation. Le ticket INC-001 reste ouvert jusqu'à l'obtention et à la validation de ces résultats.
+**Prochaine étape du TP :** collecter le résultat de `ProfileList` et les événements ProfSvc afin de déterminer le scénario de réparation approprié.
